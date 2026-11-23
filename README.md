@@ -12,20 +12,20 @@
 ## 特性
 
 - **登录**：百度网盘 App 扫码，或粘贴 Cookie / BDUSS+STOKEN；也能直接沿用本机百度网盘 Linux 客户端或 BaiduPCS-Go 的登录。凭据用 AES-GCM 加密保存，密钥放在系统钥匙串
-- **浏览**：列表 / 网格两种视图，按名称（拼音）、大小、日期排序，面包屑、前进后退、全盘搜索；文件详情（`⌘I`）显示类型、字节数、位置、时间和 MD5；窗口变窄时标题栏的分段控件收成弹出菜单
+- **浏览**：列表 / 网格两种视图，按名称（拼音）、大小、日期排序，面包屑、前进后退、全盘搜索（`Ctrl/⌘F` 选中已有搜索词，输入即可替换）；文件详情（`⌘I`）显示类型、字节数、位置、时间和 MD5；窗口变窄时标题栏的分段控件收成弹出菜单
 - **不落盘预览**：文件只读进内存
   - 图片：支持 SVG 矢量和 GIF 动画，从缩略图"长"出来的共享元素动画，滚轮缩放、拖拽平移、←/→ 切换；可复制图片（按 EXIF 方向摆正，SVG 转 PNG，GIF 取首帧）
   - 文本与代码（语法高亮，UTF-8 / GB18030 自动识别）、Markdown 渲染，可一键复制全文
-  - PDF：PDFium 编译成 WebAssembly 在 wazero 中运行，逐页渲染，全平台无依赖
+  - PDF：PDFium 编译成 WebAssembly 在 wazero 中运行，逐页渲染，高倍缩放时重绘视口内的页面区域以保持清晰，全平台无外部运行时依赖
   - 音频：MP3 / OGG / WAV 边下边播
-  - 视频（及其它音频）：交给 **mpv**，经本地回环服务按块读取网盘直链
-- **文件操作**：新建文件夹、重命名、移动 / 复制（文件夹选择器）、删除（无需确认，提示条里可撤销）、回收站
-- **传输**：多连接分块下载、断点续传、过期链接自动刷新；上传支持秒传与分片；拖文件进窗口即上传
+  - 视频（及其它音频）：交给 **mpv**，经本地回环服务按块读取网盘直链。跳转进度时重新读取数据，避免回看时漏掉已播过的 PGS 字幕
+- **文件操作**：列表末尾或网格最后一格可新建文件夹，新文件夹在顶部直接输入名称；支持原地重命名、移动 / 复制（文件夹选择器）、删除（无需确认，提示条里可撤销）、回收站
+- **传输**：多连接分块下载、断点续传、过期链接自动刷新；上传支持秒传与分片；从文件管理器拖文件到浏览页即可上传到当前目录，列表末尾或网格最后一格也可选择上传
 - **自动调优**：按实测依次选出下载线路、每个文件的连接数、块大小、同时传输的文件数和上传连接数，每种会员等级每周测一次；连接数也可以手动指定
 - **跟系统配合**：只运行一个实例，Dock 图标显示传输数和进度，传输时不让电脑休眠，完成后发通知（点开定位到文件），断网或睡眠时传输排队，恢复后接着传；网盘请求和扫码登录跟随系统代理与 PAC
-- **分享**：创建带提取码与有效期的链接、管理我的分享、粘贴整段分享文字一键转存
+- **分享**：创建带提取码与有效期的链接、管理我的分享、粘贴整段分享文字打开预览，可浏览目录并勾选转存
 - **离线下载**：HTTP / 磁力链接交给网盘云端下载
-- **动效**：跟随系统深浅色；文件夹打开时文件依次浮现，删除的文件碎成光点飘散，上传中的文件由光点聚拢成行，拖文件进来时窗口亮起一圈流动的光
+- **动效**：跟随系统深浅色；文件夹打开时文件依次浮现，文件和传输列表中的行平滑移位。删除的文件碎成光点飘散，上传中的文件由光点聚拢成行。拖入文件时，上传入口会滚入视野并高亮
 
 ![深色设置](docs/screenshots/settings-dark.png)
 
@@ -41,7 +41,7 @@ GOFLAGS=-tags=mygo_nowebview go tool mygo build   # 纯原生界面打包，Wind
 go tool mygo build -sign "BaiduNetGo Dev"   # macOS：用固定的自签名证书签名，钥匙串的“始终允许”不会每次重新询问
 ```
 
-依赖：Go 1.27+；Linux 需要 GTK 3；播放视频需要安装 mpv（或在设置中指定路径）。代码不使用 cgo，可以从任意平台交叉编译到 Windows / macOS / Linux。
+依赖：Go 1.27.3+、MyGo v0.10.0；Linux 需要 GTK 3；播放视频需要安装 mpv（或在设置中指定路径）。代码不使用 cgo，可以从任意平台交叉编译到 Windows / macOS / Linux。
 
 调试用的环境变量：
 
@@ -55,7 +55,7 @@ go tool mygo build -sign "BaiduNetGo Dev"   # macOS：用固定的自签名证�
 | `BAIDUNETGO_SNAPSHOTS=dir` | 配合 `go test ./app`，把界面测试的画面存成 PNG |
 | `MYGO_AUTOMATION=/tmp/baidunetgo.sock` | 配合 `go run -tags e2e .`，开放仅当前用户可访问的窗口自动化 socket；正式版不包含此入口 |
 
-窗口自动化可读取控件、点击、输入、选择菜单并截图，协议见 [MyGo automation](https://github.com/egoist/mygo/blob/v0.7.2/docs/plugins/automation.md)。例如列出窗口：
+窗口自动化可读取控件、点击、输入、选择菜单并截图，协议见 [MyGo automation](https://github.com/egoist/mygo/blob/v0.10.0/docs/plugins/automation.md)。例如列出窗口：
 
 ```bash
 echo '{"id":1,"method":"windows"}' | socat - UNIX-CONNECT:/tmp/baidunetgo.sock
@@ -65,7 +65,7 @@ echo '{"id":1,"method":"windows"}' | socat - UNIX-CONNECT:/tmp/baidunetgo.sock
 
 ### 发布
 
-每次推送到 `main` 都会自动发版（`.github/workflows/release.yml`）：跑测试 → 版本号自动加一 → 把更新说明写进 [CHANGELOG.md](CHANGELOG.md) 并提交、打 tag → 在 GitHub 上打包 Linux（amd64 / arm64 的 .deb 与 tar.gz）、Windows（amd64 / arm64 安装包与免安装 zip）、macOS（通用版 .dmg）→ 发布 Release。
+推送代码变更到 `main` 会触发自动发版（`.github/workflows/release.yml`）：跑测试 → 版本号自动加一 → 把更新说明写进 [CHANGELOG.md](CHANGELOG.md) 并提交、打 tag → 在 GitHub 上打包 Linux（amd64 / arm64 的 .deb 与 tar.gz）、Windows（amd64 / arm64 安装包与免安装 zip）、macOS（通用版 .dmg）→ 发布 Release。
 
 - 默认升补丁位（0.1.0 → 0.1.1）；提交信息里写 `#minor` / `#major` 升次版本 / 主版本，或在 Actions 里手动 Run workflow 选择；直接改 `mygo.json` 的 `version` 则用你写的版本。
 - 更新说明：`CHANGELOG.md` 的 `## Unreleased` 下写了内容就用它，否则按提交记录自动分成「新增 / 修复 / 改进」。
