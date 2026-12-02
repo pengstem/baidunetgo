@@ -48,6 +48,9 @@ func barHeight(c *ui.Context) float32 {
 // shell is the window around the pages: the sidebar over the window's
 // material, and the pane of the page with its title bar.
 func (a *App) shell(c *ui.Context, t *ui.Theme, p *palette) {
+	if dir := a.currentDir(); dir != "" {
+		a.lastDir = dir
+	}
 	a.sampleSpeed(c)
 	if !a.dlg.open && a.pv == nil && c.Shortcut(ui.Cmd, ui.KeyComma) && a.router.Path() != "/settings" {
 		a.router.Push("/settings")
@@ -74,8 +77,8 @@ func (a *App) shell(c *ui.Context, t *ui.Theme, p *palette) {
 			a.titleBar(c, t, p, 20+(1-shown)*(max(bar.Left, 0)+40))
 			a.router.View(c, func(r *ui.Route) {
 				switch {
-				case r.Match("/files"), r.Match("/files/{path...}"):
-					dir := dirOfRoute(r.Param("path"))
+				case r.Match("/files/{path...}"):
+					dir := dirOfRoute(r.Path())
 					r.Title(dirLabel(dir))
 					a.filesPage(c, t, p, dir)
 				case r.Match("/transfers"):

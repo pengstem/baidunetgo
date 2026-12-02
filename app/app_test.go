@@ -154,14 +154,10 @@ func TestDragSelect(t *testing.T) {
 }
 
 func TestRoutes(t *testing.T) {
-	for _, dir := range []string{"/", "/照片", "/a b/50% off?#", "/文档/旅行 计划"} {
-		got := filesRoute(dir)
-		param := ""
-		if got != "/files" {
-			param = got[len("/files/"):]
-		}
-		if back := dirOfRoute(param); back != dir {
-			t.Errorf("%q -> %q -> %q", dir, got, back)
+	for _, dir := range []string{"/", "/照片", "/a b/50% off?#", "/文档/旅行 计划", "/照片/旅行 %20?#"} {
+		route := filesRoute(dir)
+		if back := dirOfRoute(ui.NewRouter(route).Path()); back != dir {
+			t.Errorf("%q -> %q -> %q", dir, route, back)
 		}
 	}
 }

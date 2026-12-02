@@ -66,18 +66,16 @@ func filesRoute(dir string) string {
 	return "/files/" + strings.Join(parts, "/")
 }
 
-// dirOfRoute returns the directory a router path's wildcard shows.
-func dirOfRoute(param string) string {
-	if param == "" {
+// dirOfRoute returns the directory shown by a decoded router path, or
+// "" outside the browser.
+func dirOfRoute(route string) string {
+	if route == "/files" {
 		return "/"
 	}
-	parts := strings.Split(param, "/")
-	for i, p := range parts {
-		if u, err := url.PathUnescape(p); err == nil {
-			parts[i] = u
-		}
+	if rest, ok := strings.CutPrefix(route, "/files/"); ok {
+		return path.Clean("/" + rest)
 	}
-	return path.Clean("/" + strings.Join(parts, "/"))
+	return ""
 }
 
 // listingFor returns the listing of dir, loading it the first time.
@@ -140,7 +138,13 @@ func (a *App) load(l *listing) {
 	go func() {
 		files, err := s.client.List(context.Background(), l.dir, order)
 		a.update(func() {
+			if a.sess != s {
+				return
+			}
 			l.loading = false
+			if a.restoringDir == l.dir {
+				a.finishDirRestore(err)
+			}
 			if err != nil {
 				l.err = err.Error()
 				if err == baidu.ErrNotLoggedIn {
@@ -212,12 +216,5 @@ func (a *App) open(f baidu.File) {
 
 // currentDir returns the directory the browser shows, "" off it.
 func (a *App) currentDir() string {
-	p := a.router.Path()
-	if p == "/files" {
-		return "/"
-	}
-	if rest, ok := strings.CutPrefix(p, "/files/"); ok {
-		return dirOfRoute(rest)
-	}
-	return ""
+	return dirOfRoute(a.router.Path())
 }

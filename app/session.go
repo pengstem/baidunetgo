@@ -230,6 +230,7 @@ func (a *App) signOut() {
 		// Signed out on purpose: do not sign in with another client's
 		// account again by itself.
 		a.settings.SkipImport = true
+		a.settings.LastDir = nil
 		a.settings.save()
 	}
 	a.onSignedOut()
@@ -240,10 +241,12 @@ func (a *App) signOut() {
 	a.login = loginState{}
 	a.phase = phaseLogin
 	a.router.Replace("/files")
+	a.lastDir, a.restoringDir = "", ""
 }
 
 // onSignedIn starts what the signed-in app shows.
 func (a *App) onSignedIn() {
+	a.restoreLastDir()
 	a.clipCheck = true
 	a.startThumbs()
 	a.startTransfers()

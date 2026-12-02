@@ -50,6 +50,9 @@ type App struct {
 	passed      time.Time          // when passTime last moved them on
 	gpu         bool               // the window draws on a GPU, so shaders draw at speed
 
+	lastDir      string // last directory shown, even after leaving the browser
+	restoringDir string // startup directory awaiting its first listing
+
 	pv            *previewState
 	dlg           dialog
 	renaming      *renaming          // a name edited in place (rename.go)
@@ -171,6 +174,7 @@ func (a *App) copyPicture(png []byte, msg string) { a.copyPNG, a.copied = png, m
 // Shutdown saves what must outlast the app, as it quits.
 func (a *App) Shutdown() {
 	if a.sess != nil {
+		a.saveLastDir()
 		a.persist(a.sess.client)
 	}
 	if a.xfer != nil {

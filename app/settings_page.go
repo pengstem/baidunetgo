@@ -49,6 +49,17 @@ func (a *App) settingsPage(c *ui.Context, t *ui.Theme, p *palette) {
 	ui.Scroll(c).Grow(1).Padding(12, 24, 40).Children(func() {
 		ui.Column(c).FillWidth().MaxWidth(600).Margin(0, ui.Auto).Gap(24).Children(func() {
 			a.accountSection(c, t, p)
+			section(c, t, p, "通用", func() {
+				const label = "启动时恢复上次打开的文件夹"
+				settingRow(c, t, p, label, "", "开启后，下次启动时回到最近浏览的网盘文件夹", func() {
+					if ui.Switch(c, &s.RestoreLastDir).Label(label).Changed() {
+						if !s.RestoreLastDir {
+							s.LastDir = nil
+						}
+						a.applySettings()
+					}
+				})
+			})
 			a.tuneSection(c, t, p)
 			section(c, t, p, "预览", func() {
 				if s.PreviewMB == 0 {

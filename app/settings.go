@@ -35,6 +35,14 @@ type settings struct {
 	// SeenShare is the last share link found on the clipboard, and its
 	// password, opened once and not again.
 	SeenShare string `json:"seen_share,omitempty"`
+
+	RestoreLastDir bool            `json:"restore_last_dir,omitempty"`
+	LastDir        *savedDirectory `json:"last_dir,omitempty"`
+}
+
+type savedDirectory struct {
+	UK   int64  `json:"uk"`
+	Path string `json:"path"`
 }
 
 type tuneRecord struct {
