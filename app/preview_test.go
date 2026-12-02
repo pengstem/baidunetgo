@@ -111,12 +111,22 @@ func TestPreviewCodeLanguages(t *testing.T) {
 }
 
 func TestPreviewMarkdownAndPDF(t *testing.T) {
-	a, tt, _ := signedIn(t)
+	a, tt, srv := signedIn(t)
+	const meta = "title: 京都行程"
+	const markdownPath = "/文档/旅行计划.md"
+	srv.Add(fakepan.Node{Path: markdownPath, Data: append([]byte("---\n"+meta+"\n---\n\n"), srv.Data(markdownPath)...)})
 	a.router.Push(filesRoute("/文档"))
 	waitFor(t, tt, "旅行计划.md")
 	a.open(fileNamed(t, a, "/文档", "旅行计划.md"))
 	waitFor(t, tt, "慢慢走，比较快。")
 	tt.Advance(time.Second)
+	if tt.HasText(meta) {
+		t.Fatal("front matter should start collapsed")
+	}
+	if err := tt.Click("Front Matter"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, meta)
 	save(t, tt, "preview-md")
 	a.open(fileNamed(t, a, "/文档", "年度报告.pdf"))
 	deadline := time.Now().Add(20 * time.Second)

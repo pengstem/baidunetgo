@@ -174,9 +174,7 @@ func (a *App) fileList(c *ui.Context, t *ui.Theme, p *palette, l *listing) {
 			r.Height(rowHeight * (1 - smoothstep(0.7, 1, gone)))
 		case draft:
 			r.Background(t.Background.Mix(t.Accent, 0.08))
-		case row.Selected() && row.ListFocused():
-			// Chosen in the list with the focus: the accent, its text
-			// turned white, as AppKit's tables.
+		case row.Emphasized():
 			r.Background(t.Accent).TextColor(t.AccentText)
 			muted = t.AccentText.Alpha(0.8)
 		case row.Selected():
@@ -198,7 +196,7 @@ func (a *App) fileList(c *ui.Context, t *ui.Theme, p *palette, l *listing) {
 			} else if a.renamingIn(l, f) {
 				a.nameField(c, t, l, f, false)
 			} else {
-				a.clickName(l, f, wholeOnHover(c, ui.Text(c, f.Name).Grow(1).Shrink(1).SingleLine(), f.Name, 0))
+				a.clickName(l, f, wholeOnHover(ui.Text(c, f.Name).Grow(1).Shrink(1).SingleLine(), f.Name))
 			}
 			size := "—"
 			if !f.IsDir {

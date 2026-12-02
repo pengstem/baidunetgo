@@ -62,7 +62,11 @@ func (a *App) toasts(c *ui.Context, t *ui.Theme, p *palette) {
 	})
 }
 
-var mdOptions markdown.Options
+var mdOptions = func() *markdown.Options {
+	opts := new(markdown.Options)
+	opts.EnableFrontmatter()
+	return opts
+}()
 
 // mdView renders Markdown with the app's options.
 func mdView(c *ui.Context, src string) {
@@ -72,7 +76,7 @@ func mdView(c *ui.Context, src string) {
 		mdOptions.OnLink = func(url string) { c.OpenURL(url) }
 		mdThemeDark = c.Theme().Dark
 	}
-	markdown.View(c, src, &mdOptions)
+	markdown.View(c, src, mdOptions)
 }
 
 var mdThemeDark bool
