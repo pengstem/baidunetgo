@@ -318,18 +318,23 @@ func TestSearch(t *testing.T) {
 	tt.Advance(500 * time.Millisecond)
 	save(t, tt, "search")
 
-	// From a folder, the search can keep to it.
+	// From a folder, search starts there and can expand to the whole netdisk.
 	srv.Add(fakepan.Node{Path: "/文档/img_2319-副本.txt", Data: []byte("x")})
 	a.router.Push(filesRoute("/照片"))
 	waitFor(t, tt, "IMG_2310.jpg")
-	a.search("img_231")
-	waitFor(t, tt, "找到 11 个结果")
-	if err := tt.Click("「照片」"); err != nil {
-		t.Fatalf("no scope switch: %v; %q", err, tt.Texts())
-	}
+	tt.Key(ui.Cmd, ui.KeyF)
+	tt.Advance(200 * time.Millisecond)
+	tt.Type("img_231")
+	tt.Key(0, ui.KeyEnter)
 	waitFor(t, tt, "在「照片」中找到 10 个结果")
 	tt.Advance(500 * time.Millisecond)
 	save(t, tt, "search-in-folder")
+	if err := tt.Click("整个网盘"); err != nil {
+		t.Fatalf("no scope switch: %v; %q", err, tt.Texts())
+	}
+	waitFor(t, tt, "找到 11 个结果")
+	a.search("img_2319")
+	waitFor(t, tt, "找到 2 个结果")
 }
 
 // TestNarrowSelectionBar keeps the selection bar on one line in the

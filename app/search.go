@@ -22,8 +22,7 @@ type searchState struct {
 	scope   int // what the scope switch shows: the whole netdisk, or the folder
 }
 
-// search finds files across the netdisk. Searched from a folder, it can
-// look in that folder only, a switch away.
+// search starts in the current folder or keeps the scope of the current search.
 func (a *App) search(q string) {
 	if q == "" {
 		return
@@ -31,6 +30,7 @@ func (a *App) search(q string) {
 	v := url.Values{"q": {q}}
 	if dir := a.currentDir(); dir != "" && dir != "/" {
 		v.Set("from", dir)
+		v.Set("in", dir)
 	} else if a.router.Path() == "/search" {
 		for _, k := range []string{"from", "in"} {
 			if x := a.router.Query(k); x != "" {
